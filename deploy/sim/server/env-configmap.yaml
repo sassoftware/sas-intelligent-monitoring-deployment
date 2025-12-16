@@ -1,0 +1,19 @@
+apiVersion: v1
+data:
+  # Non-sensitive SIM config:
+  CBM_ORIGIN: "https://${ESP_FQDN}"
+  CBM_PRODUCTION: "true"
+  CBM_SERVERPORT: "8091"
+  CBM_STATIC_IMAGES: "https://vms-intelligent-monitoring.sas.com/imgs/"
+  CBM_UPDATE_URL: "https://vms-intelligent-monitoring.sas.com/"
+  LOG_LEVEL: "Debug"
+  # ESP Project config:
+  ESP_CLUSTER_MEMORY_LIMIT: "1.45Gi"
+  ESP_CLUSTER_MEMORY_REQUESTED: "1.45Gi"
+  ESP_CLUSTER_CPU_LIMIT: "0.2"
+  ESP_CLUSTER_CPU_REQUESTED: "0.2"
+  ESP_CLUSTER_MIN_REPLICAS: "1"
+  ESP_CLUSTER_MAX_REPLICAS: "1"
+kind: ConfigMap
+metadata:
+  name: sim-server-env

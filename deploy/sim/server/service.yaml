@@ -1,0 +1,13 @@
+kind: Service
+apiVersion: v1
+metadata:
+  name: sas-sim-server
+spec:
+  selector:
+    app: sas-sim-server               # target any pod with the app=espmeter label
+  ports:
+    - name: "80"
+      protocol: TCP
+      port: 80                  # the port within the K8 cluster
+      targetPort: 8091         # the port esp exposes on the pod it runs in
+  type: ClusterIP

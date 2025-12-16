@@ -1,0 +1,144 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sas-sim-server
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: sas-sim-server
+  template:
+    metadata:
+      labels:
+        app: sas-sim-server
+    spec:
+      imagePullSecrets:
+        - name: cr-secret
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      #serviceAccountName: sas-esp-operator
+      restartPolicy: Always
+      containers:
+        - name: sas-sim-server-container
+          image: ${SIM_SERVER_IMG}
+          imagePullPolicy: Always
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsUser: 1001
+            runAsNonRoot: true
+          ports:
+            - containerPort: 8091   # servers REST port
+              name: http
+          envFrom:
+            - configMapRef:
+                name: sim-server-env
+                optional: false
+            - secretRef:
+                name: oauth2-proxy-client-secret
+                optional: false
+            - configMapRef:
+                name: app-deployment-data
+                optional: true
+            # TODO: Verify Viya secret keys can be changed to direct env var expectations.
+            - secretRef:
+                name: sim-viya-secret
+                optional: true
+            # TODO: Verify Email secret keys can be changed to direct env var expectations.
+            - secretRef:
+                name: acs-secret
+                optional: true
+            # TODO: Verify EventHub secret keys can be changed to direct env var expectations.
+            - secretRef:
+                name: eventhub-secret
+                optional: true
+            - secretRef:
+                name: sim-esm-client-secret
+                optional: false
+          env:
+            - name: CBM_DBHOST
+              valueFrom:
+                configMapKeyRef:
+                  name: postgres-env-configmap
+                  key: PGHOST
+            - name: CBM_DBPORT
+              valueFrom:
+                configMapKeyRef:
+                  name: postgres-env-configmap
+                  key: PGPORT
+            - name: CBM_DBNAME
+              valueFrom:
+                configMapKeyRef:
+                  name: postgres-env-configmap
+                  key: PGDATABASE
+            - name: CBM_DBSECURE
+              valueFrom:
+                configMapKeyRef:
+                  name: postgres-env-configmap
+                  key: CBM_DBSECURE
+            - name: CBM_DBPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-admin-secret
+                  key:  password
+            - name: CBM_DBUSERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-admin-secret
+                  key:  username
+            # TODO: Why is the OAuth2 Proxy cookie secret required?
+            - name: CBM_OAUTH2_PROXY_COOKIE_ENCRYPT_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: oauth2-proxy-cookie-secret
+                  key:  OAUTH2_PROXY_COOKIE_SECRET
+          resources:
+            limits:
+              cpu: "300m"
+              memory: "200Mi"
+            requests:
+              cpu: "20m"
+              memory: "40Mi"
+          volumeMounts:
+            - name: espdata         # the volume specified above
+              mountPath: /mnt/data  # path persistent volume gets mounted to
+      initContainers:
+        - command:
+            - /bin/sh
+            - -c
+            - |
+              while [ $(curl -sw '%{http_code}' "http://keycloak-service/keycloak/realms/master" -o /dev/null) -ne 200 ]; do
+                echo "Waiting for ID provider to reach ready state...";
+                sleep 15;
+              done
+          image: ${ESP_COMPOP_IMG}
+          imagePullPolicy: IfNotPresent
+          name: idp-ready
+          resources:
+            limits:
+              cpu: 50m
+              memory: 32Mi
+            requests:
+              cpu: 50m
+              memory: 32Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+        - command:
+           - /bin/sh
+           - -c
+           - mkdir -p /mnt/data/input
+          image: ${ESP_COMPOP_IMG}
+          name: input-mkdir
+          volumeMounts:
+            - mountPath: /mnt/data
+              name: espdata
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+      volumes:
+        - name: espdata
+          persistentVolumeClaim:
+            claimName: ${ESP_PVC}

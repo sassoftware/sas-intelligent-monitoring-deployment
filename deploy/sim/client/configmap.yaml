@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sim-client-envs
+data:
+  # TODO: Using defaults below for PoC. Expose as configurable when functionality is verified.
+  web.properties: |
+    (function (window) {
+    window["env"] = window["env"] || {};
+    window["env"]["adminUrl"] = "/keycloak/admin/sas-esp/console/#/sas-esp/users";
+    window["env"]["changePasswordUrl"] = "/keycloak/realms/sas-esp/protocol/openid-connect/auth?response_type=code&client_id=sas-esp-oauth2-proxy&kc_action=UPDATE_PASSWORD";
+    window["env"]["appAdminRole"] = "sas-iot-admin";
+    window["env"]["appUserRole"] = "sas-iot-user";
+    window["env"]["oauth2ProxyClientID"] = "sas-esp-oauth2-proxy";
+    window["env"]["SAS_ESP_COMMON_USER-AUTH-FIELD_ID"] = "preferred_username";
+    window["env"]["SAS_ESP_COMMON_USER-AUTH-FIELD_NAME"] = "name";
+    })(this);

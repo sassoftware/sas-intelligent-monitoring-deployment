@@ -1,0 +1,34 @@
+deployment:
+  container:
+    defaultRegistry: ${SAS_CR_HOST}
+  namespace: ${ESP_NS}
+  includeFileBrowser: true
+  excludeESPStudio: true
+  postgres:
+    bringYourOwn: true
+    databaseName: "esp"
+    admin:
+      username: "${PG_ADMIN_USER}"
+      password: "${PG_ADMIN_PASS}"
+    # TODO: Remove when NFS provisioning is made optional:
+    storageClassName: "pg-storage"
+infrastructure:
+  jumpBox:
+    disable: true
+  provider:
+    azure:
+      containerRegistry: ${SAS_CR_HOST}
+      region: ${SIM_ESI_AZURE_REGION}
+      subscription:
+        name: ${SIM_ESI_AZURE_SUBSCRIPTION}
+  resourcePrefix: ${RESOURCE_PREFIX}
+order:
+  cadence:
+    name: "${SAS_CADENCE_NAME}"
+    version: "${SAS_CADENCE_VERSION}"
+  credentials:
+    clientId: "${SAS_ORDERS_API_CLIENT_ID}"
+    clientSecret: "${SAS_ORDERS_API_CLIENT_SECRET}"
+  license: /workspace/order/license.jwt
+  orderNumber: "${SAS_ORDER_NUMBER}"
+workDir: /workspace

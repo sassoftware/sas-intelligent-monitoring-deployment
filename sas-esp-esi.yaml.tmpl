@@ -1,0 +1,29 @@
+deployment:
+  container:
+    defaultRegistry: ${SAS_CR_HOST}
+  domainName: ${BASE_URL}
+  namespace: ${ESP_NS}
+  includeFileBrowser: true
+  excludeESPStudio: true
+  project:
+    pvcName: esp-projects
+    storageClassName: "${ESP_RWX_STORAGECLASS}"
+  postgres:
+    bringYourOwn: true
+    databaseName: "esp"
+    admin:
+      username: "${PG_ADMIN_USER}"
+      password: "${PG_ADMIN_PASS}"
+infrastructure:
+  providerName: byoc
+order:
+  cadence:
+    name: "${SAS_CADENCE_NAME}"
+    version: "${SAS_CADENCE_VERSION}"
+  credentials:
+    clientId: "${SAS_ORDERS_API_CLIENT_ID}"
+    clientSecret: "${SAS_ORDERS_API_CLIENT_SECRET}"
+  license: /workspace/order/license.jwt
+  orderNumber: "${SAS_ORDER_NUMBER}"
+kubeconfig: /workspace/kubeconfig.yaml
+workDir: /workspace

@@ -1,0 +1,78 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sas-sim-client
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: sas-sim-client
+  template:
+    metadata:
+      labels:
+        app: sas-sim-client
+    spec:
+      imagePullSecrets:
+        - name: cr-secret
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      #serviceAccountName: sas-esp-operator
+      restartPolicy: Always
+      containers:
+        - name: sas-sim-client-container
+          image: ${SIM_CLIENT_IMG}
+          imagePullPolicy: Always
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsUser: 1001
+            runAsNonRoot: true
+          ports:
+            - containerPort: 8080
+              name: http
+          resources:
+            limits:
+              cpu: "200m"
+              memory: "256Mi"
+            requests:
+              cpu: "10m"
+              memory: "80Mi"
+          volumeMounts:
+            - name: tmpdir
+              mountPath: /tmp
+            - name: sim-client-envs
+              mountPath: "/usr/share/nginx/html/config.js"
+              subPath: "config.js"
+      initContainers:
+        - command:
+            - /bin/sh
+            - -c
+            - |
+              while [ $(curl -sw '%{http_code}' "http://keycloak-service/keycloak/realms/master" -o /dev/null) -ne 200 ]; do
+                echo "Waiting for ID provider to reach ready state...";
+                sleep 15;
+              done
+          image: ${ESP_COMPOP_IMG}
+          imagePullPolicy: IfNotPresent
+          name: idp-ready
+          resources:
+            limits:
+              cpu: 50m
+              memory: 32Mi
+            requests:
+              cpu: 50m
+              memory: 32Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+      volumes:
+        - name: tmpdir
+          emptyDir: {}
+        - name: sim-client-envs
+          configMap:
+            name: sim-client-envs
+            items:
+              - key: "web.properties"
+                path: "config.js"
