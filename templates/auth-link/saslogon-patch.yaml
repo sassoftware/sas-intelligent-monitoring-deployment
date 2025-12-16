@@ -1,0 +1,8 @@
+spec:
+  template:
+    spec:
+      containers:
+        - name: sas-logon-app
+          env:
+            - name: SAS_COMMONS_WEB_SECURITY_CONTENTSECURITYPOLICY
+              value: "${SAS_LOGON_CSP}"

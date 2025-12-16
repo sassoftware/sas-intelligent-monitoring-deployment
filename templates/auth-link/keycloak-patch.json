@@ -1,0 +1,27 @@
+[
+  {
+    "op": "add",
+    "path": "/spec/template/spec/volumes/-",
+    "value": {
+      "name": "data",
+      "persistentVolumeClaim": {
+        "claimName": "esp-projects"
+      }
+    }
+  },
+  {
+    "op": "add",
+    "path": "/spec/template/spec/containers/0/volumeMounts/-",
+    "value": {
+      "mountPath": "/opt/keycloak/conf/truststores/trustedcerts.pem",
+      "name": "data",
+      "subPath": "trustedcerts.pem",
+      "readOnly": true
+    }
+  },
+  {
+    "op": "add",
+    "path": "/spec/template/spec/containers/0/args/-",
+    "value": "--features=token-exchange,admin-fine-grained-authz:v1"
+  }
+]
